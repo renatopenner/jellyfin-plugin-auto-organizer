@@ -1,0 +1,11 @@
+[
+  {
+    "guid": "f4c8b2e1-7a3d-4c9e-9b12-8e5a6d7c1f01",
+    "name": "Auto Organizer",
+    "overview": "Clean torrent ads, route TV series, and fix missing metadata & posters automatically.",
+    "description": "Automatically removes torrent ad/promo clips (e.g. BLUDV.mp4), routes misclassified TV series to your TV library folder, and refreshes missing metadata and posters.",
+    "owner": "renatopenner",
+    "category": "General",
+    "versions": []
+  }
+]

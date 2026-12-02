@@ -1,0 +1,88 @@
+name: Build and Release Jellyfin Plugin
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'manifest.json'
+      - 'README.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore & Build Release
+        run: |
+          dotnet restore Jellyfin.Plugin.AutoOrganizer/Jellyfin.Plugin.AutoOrganizer.csproj
+          dotnet build Jellyfin.Plugin.AutoOrganizer/Jellyfin.Plugin.AutoOrganizer.csproj -c Release --no-restore
+
+      - name: Package Plugin ZIP
+        id: package
+        run: |
+          VERSION=$(jq -r '.version' meta.json)
+          TAG="v${VERSION}"
+          ZIP_NAME="jellyfin-auto-organizer_${TAG}.zip"
+          mkdir -p dist
+          cp Jellyfin.Plugin.AutoOrganizer/bin/Release/net10.0/Jellyfin.Plugin.AutoOrganizer.dll dist/
+          cp meta.json dist/
+          (cd dist && zip -r "../${ZIP_NAME}" .)
+          CHECKSUM=$(md5sum "${ZIP_NAME}" | awk '{print $1}')
+          TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "zip_name=${ZIP_NAME}" >> "$GITHUB_OUTPUT"
+          echo "checksum=${CHECKSUM}" >> "$GITHUB_OUTPUT"
+          echo "timestamp=${TIMESTAMP}" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.package.outputs.tag }}"
+          ZIP_NAME="${{ steps.package.outputs.zip_name }}"
+          gh release delete "${TAG}" --yes || true
+          gh release create "${TAG}" "${ZIP_NAME}" \
+            --title "Auto Organizer ${TAG}" \
+            --notes "Jellyfin Auto Organizer Plugin ${TAG}. Install via Plugin Repository URL or extract into your Jellyfin plugins folder."
+
+      - name: Update manifest.json
+        run: |
+          VERSION="${{ steps.package.outputs.version }}"
+          TAG="${{ steps.package.outputs.tag }}"
+          ZIP_NAME="${{ steps.package.outputs.zip_name }}"
+          CHECKSUM="${{ steps.package.outputs.checksum }}"
+          TIMESTAMP="${{ steps.package.outputs.timestamp }}"
+          TARGET_ABI=$(jq -r '.targetAbi' meta.json)
+          SOURCE_URL="https://github.com/${{ github.repository }}/releases/download/${TAG}/${ZIP_NAME}"
+
+          jq --arg v "$VERSION" \
+             --arg abi "$TARGET_ABI" \
+             --arg url "$SOURCE_URL" \
+             --arg sum "$CHECKSUM" \
+             --arg ts "$TIMESTAMP" \
+             '.[0].versions = ([{
+               "version": $v,
+               "changelog": ("Release " + $v),
+               "targetAbi": $abi,
+               "sourceUrl": $url,
+               "checksum": $sum,
+               "timestamp": $ts
+             }] + (.[0].versions | map(select(.version != $v))))' manifest.json > manifest.tmp.json
+          mv manifest.tmp.json manifest.json
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add manifest.json
+          git diff --staged --quiet || (git commit -m "chore: update manifest.json for ${TAG}" && git push)

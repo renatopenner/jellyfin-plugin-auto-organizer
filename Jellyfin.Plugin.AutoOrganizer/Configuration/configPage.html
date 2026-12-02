@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Auto Organizer</title>
+</head>
+<body>
+<div id="AutoOrganizerConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+    <div data-role="content">
+        <div class="content-primary">
+            <form id="AutoOrganizerConfigForm">
+                <div class="sectionTitleContainer flex align-items-center">
+                    <h2 class="sectionTitle">Auto Organizer Settings</h2>
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="EnableAdCleaner" name="EnableAdCleaner" type="checkbox" is="emby-checkbox" />
+                        <span>Enable Ad / Promo Video Cleaner</span>
+                    </label>
+                    <div class="fieldDescription">Automatically deletes torrent promo clips (e.g. BLUDV.mp4, WOLVERDON.mp4) shorter than the configured max duration.</div>
+                </div>
+
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="MaxAdDurationSeconds">Max Ad Duration (seconds)</label>
+                    <input id="MaxAdDurationSeconds" name="MaxAdDurationSeconds" type="number" min="10" max="900" is="emby-input" />
+                    <div class="fieldDescription">Safety limit so real movies or episodes are never deleted (default: 300).</div>
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="EnableSeriesRouter" name="EnableSeriesRouter" type="checkbox" is="emby-checkbox" />
+                        <span>Enable Series Router (Move TV episodes out of Torrents folder)</span>
+                    </label>
+                    <div class="fieldDescription">Detects SxxExx episodes inside the Torrents folder and moves them to &lt;TV Library Root&gt;/&lt;Series&gt;/Season XX/.</div>
+                </div>
+
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="TorrentsFolderPath">Torrents Folder Path</label>
+                    <input id="TorrentsFolderPath" name="TorrentsFolderPath" type="text" is="emby-input" />
+                </div>
+
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="TvLibraryRootPath">TV Library Root Path</label>
+                    <input id="TvLibraryRootPath" name="TvLibraryRootPath" type="text" is="emby-input" />
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="EnableMissingMetadataRefresh" name="EnableMissingMetadataRefresh" type="checkbox" is="emby-checkbox" />
+                        <span>Queue Metadata &amp; Poster Refresh for Incomplete Items</span>
+                    </label>
+                    <div class="fieldDescription">Automatically refreshes items missing a synopsis or primary poster image.</div>
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="DryRun" name="DryRun" type="checkbox" is="emby-checkbox" />
+                        <span>Dry Run (Log actions only without modifying or deleting files)</span>
+                    </label>
+                </div>
+
+                <div>
+                    <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+                        <span>Save</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        var AutoOrganizerConfig = {
+            pluginUniqueId: 'f4c8b2e1-7a3d-4c9e-9b12-8e5a6d7c1f01'
+        };
+
+        document.querySelector('#AutoOrganizerConfigPage')
+            .addEventListener('pageshow', function () {
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(AutoOrganizerConfig.pluginUniqueId).then(function (config) {
+                    document.querySelector('#EnableAdCleaner').checked = config.EnableAdCleaner;
+                    document.querySelector('#MaxAdDurationSeconds').value = config.MaxAdDurationSeconds;
+                    document.querySelector('#EnableSeriesRouter').checked = config.EnableSeriesRouter;
+                    document.querySelector('#TorrentsFolderPath').value = config.TorrentsFolderPath || '';
+                    document.querySelector('#TvLibraryRootPath').value = config.TvLibraryRootPath || '';
+                    document.querySelector('#EnableMissingMetadataRefresh').checked = config.EnableMissingMetadataRefresh;
+                    document.querySelector('#DryRun').checked = config.DryRun;
+                    Dashboard.hideLoadingMsg();
+                });
+            });
+
+        document.querySelector('#AutoOrganizerConfigForm')
+            .addEventListener('submit', function (e) {
+                e.preventDefault();
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(AutoOrganizerConfig.pluginUniqueId).then(function (config) {
+                    config.EnableAdCleaner = document.querySelector('#EnableAdCleaner').checked;
+                    config.MaxAdDurationSeconds = parseInt(document.querySelector('#MaxAdDurationSeconds').value, 10) || 300;
+                    config.EnableSeriesRouter = document.querySelector('#EnableSeriesRouter').checked;
+                    config.TorrentsFolderPath = document.querySelector('#TorrentsFolderPath').value.trim();
+                    config.TvLibraryRootPath = document.querySelector('#TvLibraryRootPath').value.trim();
+                    config.EnableMissingMetadataRefresh = document.querySelector('#EnableMissingMetadataRefresh').checked;
+                    config.DryRun = document.querySelector('#DryRun').checked;
+
+                    ApiClient.updatePluginConfiguration(AutoOrganizerConfig.pluginUniqueId, config).then(function (result) {
+                        Dashboard.processPluginConfigurationUpdateResult(result);
+                    });
+                });
+                return false;
+            });
+    </script>
+</div>
+</body>
+</html>
