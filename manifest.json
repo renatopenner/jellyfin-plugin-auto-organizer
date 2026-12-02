@@ -6,6 +6,15 @@
     "description": "Automatically removes torrent ad/promo clips (e.g. BLUDV.mp4), routes misclassified TV series to your TV library folder, and refreshes missing metadata and posters.",
     "owner": "renatopenner",
     "category": "General",
-    "versions": []
+    "versions": [
+      {
+        "version": "1.0.0.0",
+        "changelog": "Release 1.0.0.0",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/renatopenner/jellyfin-plugin-auto-organizer/releases/download/v1.0.0.0/jellyfin-auto-organizer_v1.0.0.0.zip",
+        "checksum": "b4c78f57a30c9dd0073d976d1408015f",
+        "timestamp": "2026-12-02T21:28:25Z"
+      }
+    ]
   }
 ]
